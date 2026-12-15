@@ -3,6 +3,8 @@ export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   muted = false;
+  /** Muted by the host site (CrazyGames), apart from the player's own M key. */
+  hostMuted = false;
 
   /** Browsers only allow audio after a user gesture; call this from a click/keydown. */
   unlock() {
@@ -18,7 +20,7 @@ export class Sfx {
   }
 
   private tone(f0: number, f1: number, dur: number, type: OscillatorType = 'sine', vol = 0.5, delay = 0) {
-    if (!this.ctx || !this.master || this.muted) return;
+    if (!this.ctx || !this.master || this.muted || this.hostMuted) return;
     const t = this.ctx.currentTime + delay;
     const o = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -33,7 +35,7 @@ export class Sfx {
   }
 
   private noise(dur: number, vol: number, freq: number) {
-    if (!this.ctx || !this.master || this.muted) return;
+    if (!this.ctx || !this.master || this.muted || this.hostMuted) return;
     const n = Math.floor(this.ctx.sampleRate * dur);
     const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
     const d = buf.getChannelData(0);

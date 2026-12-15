@@ -1,8 +1,21 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
-  plugins: [
+/** CrazyGames build: no service worker or manifest (it runs in their iframe), plus their SDK. */
+const crazyGames: Plugin = {
+  name: 'crazygames',
+  resolveId: (id) => (id === 'virtual:pwa-register' ? '\0pwa-stub' : null),
+  load: (id) => (id === '\0pwa-stub' ? 'export function registerSW() {}' : null),
+  transformIndexHtml: (html) => html.replace(
+    '<script type="module"',
+    '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n  <script type="module"',
+  ),
+};
+
+export default defineConfig(({ mode }) => ({
+  // CrazyGames serves the game from a sub-folder, so asset paths must be relative.
+  base: mode === 'crazygames' ? './' : '/',
+  plugins: mode === 'crazygames' ? [crazyGames] : [
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
@@ -59,4 +72,4 @@ export default defineConfig({
   },
   build: { target: 'es2022', chunkSizeWarningLimit: 4000 },
   test: { include: ['tests/**/*.test.ts'] },
-} as any);
+}) as any);

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node server/index.ts --dev",
     "build": "tsc --noEmit && vite build",
+    "build:crazygames": "tsc --noEmit && vite build --mode crazygames --outDir dist-crazygames --emptyOutDir",
     "start": "node server/index.ts",
     "test": "vitest run"
   },

@@ -1,3 +1,5 @@
+import { storage } from './crazy.ts';
+
 /** Best result per level, remembered on this device. */
 export interface Best {
   score: number;
@@ -9,7 +11,7 @@ const key = (levelId: string) => `ogm.best.${levelId}`;
 
 export function loadBest(levelId: string): Best | null {
   try {
-    const b = JSON.parse(localStorage.getItem(key(levelId)) ?? 'null');
+    const b = JSON.parse(storage().getItem(key(levelId)) ?? 'null');
     return b && typeof b.score === 'number' ? b : null;
   } catch {
     return null; // storage blocked or corrupt: play on without a record
@@ -25,6 +27,6 @@ export function isUnlocked(levels: { id: string }[], i: number): boolean {
 export function saveBest(levelId: string, run: Best): boolean {
   const old = loadBest(levelId);
   if (old && old.score >= run.score) return false;
-  try { localStorage.setItem(key(levelId), JSON.stringify(run)); } catch { /* private window: nothing to do */ }
+  try { storage().setItem(key(levelId), JSON.stringify(run)); } catch { /* private window: nothing to do */ }
   return true;
 }

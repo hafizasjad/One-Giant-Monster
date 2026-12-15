@@ -9,13 +9,13 @@ import { Input } from './input/Input.ts';
 import { GuestSession } from './net/GuestSession.ts';
 import { HostSession, type Session } from './net/HostSession.ts';
 import { NetClient } from './net/NetClient.ts';
-import { initPWA } from './pwa.ts';
+import { CRAZY, initCrazy, loadingDone, onMute, setGameplay } from './crazy.ts';
 import { GameView } from './render/Scene.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const show = (id: string, on = true) => $(id).classList.toggle('hidden', !on);
 
-await RAPIER.init();
+await Promise.all([RAPIER.init(), initCrazy()]);
 const STAR_TOTALS = LEVELS.map((l) => l.build().stars.length);
 const HUB = -1;
 /** The level being played (and drawn): an index into LEVELS, or HUB. */
@@ -39,6 +39,7 @@ function buildCurrent() {
 hubOpen = openCount();
 let level = buildCurrent();
 const sfx = new Sfx();
+onMute((m) => { sfx.hostMuted = m; });
 const kb = new Input($('touch'));
 const view = new GameView($('game'), $('overlay'), level, sfx);
 
@@ -81,6 +82,7 @@ function setSession(s: Session, m: Mode) {
   show('stats', levelIndex !== HUB);
   $('quit').textContent = levelIndex !== HUB && m !== 'guest' ? 'Hub' : 'Menu';
   if (!inGame) kb.touch.show(null);
+  setGameplay(inGame);
 }
 
 /** Switch the course that is played and drawn. Call right before starting a session. */
@@ -264,6 +266,7 @@ const leave = () => (mode === 'guest' || levelIndex === HUB ? toMenu() : go(HUB)
 $('btnMenu').onclick = leave;
 $('quit').onclick = leave;
 $('btnAgain').onclick = () => {
+  setGameplay(true);
   host?.restart();
   view.reset();
   resultsTimer = 0;
@@ -318,6 +321,7 @@ function updateHud(s: Snapshot, dt: number) {
       $('btnAgain').className = levelIndex + 1 < LEVELS.length ? 'alt' : '';
       show('resWait', mode === 'guest');
       show('results', true);
+      setGameplay(false);
     }
   }
 }
@@ -334,8 +338,17 @@ if (import.meta.env.DEV) (window as any).__game = {
 
 // --- main loop ---------------------------------------------------------------
 
-initPWA();
+if (CRAZY) {
+  // Online rooms need our own server, which CrazyGames doesn't host: offer solo/couch play only.
+  show('btnCreate', false);
+  show('joinCode', false);
+  $('joinCode').parentElement!.classList.add('hidden');
+} else {
+  const { initPWA } = await import('./pwa.ts');
+  initPWA();
+}
 toMenu();
+loadingDone();
 let prev = performance.now();
 function tick(now: number, draw: boolean) {
   const dt = Math.min(0.1, (now - prev) / 1000);
